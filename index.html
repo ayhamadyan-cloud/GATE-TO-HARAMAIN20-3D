@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gate to Haramain 3D</title>
+  <style>
+    :root {
+      --bg-0: #060b14;
+      --bg-1: #0c1526;
+      --panel: rgba(13, 22, 39, 0.92);
+      --panel-solid: #0f192d;
+      --border: #20314f;
+      --text: #f3f7fc;
+      --muted: #9eb0c9;
+      --gold: #e2b43b;
+      --gold-hover: #c99a24;
+      --teal: #1fa396;
+      --danger: #e05a5a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at 50% 15%, #162947 0%, var(--bg-1) 45%, var(--bg-0) 100%);
+      color: var(--text);
+    }
+
+    #game-stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .brand-pill,
+    .hud-group {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      line-height: 1.2;
+      color: var(--text);
+      backdrop-filter: blur(8px);
+    }
+
+    .pill strong {
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    button.hud-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    button.hud-btn:hover {
+      border-color: var(--gold);
+      background: #16233b;
+    }
+
+    /* Stage objective banner */
+    .objective-banner {
+      position: fixed;
+      top: 72px;
+      left: 14px;
+      z-index: 15;
+      max-width: 440px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--gold);
+      border-radius: 12px;
+      padding: 12px 14px;
+      backdrop-filter: blur(8px);
+    }
+
+    .objective-meta {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .objective-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.4;
+      margin-bottom: 4px;
+    }
+
+    .objective-sub {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Bottom controls */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      z-index: 20;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      pointer-events: none;
+    }
+
+    .dpad {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(2, 44px);
+      gap: 6px;
+    }
+
+    .dpad-btn {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      user-select: none;
+    }
+
+    .dpad-btn:hover,
+    .dpad-btn:active {
+      background: #1b2c4a;
+      border-color: var(--gold);
+    }
+
+    .dpad-up {
+      grid-column: 2;
+      grid-row: 1;
+    }
+
+    .dpad-left {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .dpad-down {
+      grid-column: 2;
+      grid-row: 2;
+    }
+
+    .dpad-right {
+      grid-column: 3;
+      grid-row: 2;
+    }
+
+    .action-bar {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .action-btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .action-btn.primary {
+      background: var(--gold);
+      border-color: var(--gold);
+      color: #111622;
+      font-weight: 700;
+    }
+
+    .action-btn.primary:hover {
+      background: var(--gold-hover);
+    }
+
+    /* Start / Guide / Log Modals */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(4, 8, 15, 0.78);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      background: var(--panel-solid);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+    }
+
+    .eyebrow {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      background: rgba(226, 180, 59, 0.14);
+      border: 1px solid rgba(226, 180, 59, 0.35);
+      border-radius: 999px;
+      padding: 5px 12px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 28px;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    h1 span {
+      color: var(--gold);
+    }
+
+    .lead {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .route-strip {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #dce7f7;
+      margin-bottom: 18px;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .start-cta {
+      width: 100%;
+      border: none;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--gold);
+      color: #111622;
+      cursor: pointer;
+    }
+
+    .start-cta:hover {
+      background: var(--gold-hover);
+    }
+
+    .log-list {
+      margin: 12px 0 18px;
+      max-height: 220px;
+      overflow-y: auto;
+      display: grid;
+      gap: 8px;
+    }
+
+    .log-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-stage"></canvas>
+
+  <header class="hud-top">
+    <div class="brand-pill">
+      <div class="pill"><strong>Gate to Haramain 3D</strong></div>
+    </div>
+    <div class="hud-group">
+      <div class="pill">Reps: <strong id="hud-reps">0 / 5</strong></div>
+      <div class="pill">Score: <strong id="hud-score">0</strong></div>
+      <div class="pill">Time: <strong id="hud-time">00:00</strong></div>
+      <button type="button" class="hud-btn" id="btn-memory-log">Memory Log</button>
+      <button type="button" class="hud-btn" id="btn-sound">Sound: ON</button>
+    </div>
+  </header>
+
+  <section class="objective-banner" aria-live="polite">
+    <div class="objective-meta" id="stage-meta">STAGE 1 OF 5 • DAC • WALK</div>
+    <div class="objective-title" id="stage-title">Walk out onto the DAC airport plaza to begin the Haramain route.</div>
+    <div class="objective-sub" id="stage-sub">Use Arrow keys / WASD or the on-screen pad, then press Next Checkpoint or Guide Me.</div>
+  </section>
+
+  <footer class="hud-bottom">
+    <div class="dpad" aria-label="Movement controls">
+      <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Move forward">▲</button>
+      <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Move left">◀</button>
+      <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move back">▼</button>
+      <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Move right">▶</button>
+    </div>
+
+    <div class="action-bar">
+      <button type="button" class="action-btn" id="btn-quick-play">Quick Play</button>
+      <button type="button" class="action-btn" id="btn-guide-me">Guide Me</button>
+      <button type="button" class="action-btn primary" id="btn-next-step">Complete Checkpoint</button>
+    </div>
+  </footer>
+
+  <!-- Start Modal -->
+  <div class="overlay" id="start-overlay">
+    <div class="modal-card">
+      <div class="eyebrow">3D Edition</div>
+      <h1>Gate to <span>Haramain</span> 3D</h1>
+      <p class="lead">
+        Walk through outdoor terminals, high-speed rail, and sacred landmarks with friendly guides,
+        quick Arabic practice, 500ml perfume checked-baggage care, Nusuk permit check, and your Memory Log.
+      </p>
+      <div class="route-strip">DAC -&gt; MED -&gt; Makkah (HSR &amp; Kaaba) -&gt; KAIA -&gt; DAC</div>
+      <button type="button" class="start-cta" id="btn-start-journey">Start Journey</button>
+    </div>
+  </div>
+
+  <!-- Info / Log Modal -->
+  <div class="overlay hidden" id="info-overlay">
+    <div class="modal-card">
+      <div class="eyebrow" id="info-eyebrow">GUIDE &amp; LOG</div>
+      <h2 id="info-title" style="font-size: 22px; margin-bottom: 8px;">Journey Notes</h2>
+      <p class="lead" id="info-desc" style="margin-bottom: 10px;"></p>
+      <div class="log-list" id="info-list"></div>
+      <button type="button" class="start-cta" id="btn-close-info">Continue</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STAGES = [
+        {
+          code: "DAC",
+          title: "Depart Dhaka (DAC) — Ihram & 500ml Perfume Check",
+          tip: "Pack liquids & perfumes safely in checked baggage and verify travel documents before boarding.",
+          arabic: "بِسْمِ اللَّهِ مَجْرَاهَا وَمُرْسَاهَا — Bismillahi majraha wa mursaha",
+          points: 100
+        },
+        {
+          code: "MED",
+          title: "Arrive in Madinah (MED) — Masjid an-Nabawi & Nusuk Check",
+          tip: "Confirm your Nusuk booking window and keep a calm, unhurried pace around the courtyard.",
+          arabic: "السَّلَامُ عَلَيْكُمْ يَا رَسُولَ اللَّهِ — As-salamu alayka ya Rasul Allah",
+          points: 150
+        },
+        {
+          code: "MAKKAH (HSR)",
+          title: "Haramain High-Speed Rail to Makkah",
+          tip: "Board the Haramain rail smoothly and prepare for arrival near the Sacred Mosque.",
+          arabic: "لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ — Labbayk Allahumma labbayk",
+          points: 200
+        },
+        {
+          code: "KAABA",
+          title: "Makkah — Approach the Sacred Precinct & Memory Log",
+          tip: "Follow crowd flow markings and record your key reflections in the Memory Log.",
+          arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً",
+          points: 250
+        },
+        {
+          code: "KAIA -> DAC",
+          title: "Return via Jeddah (KAIA) to Dhaka (DAC)",
+          tip: "Arrive early at King Abdulaziz International Airport (KAIA) for check-in and return flight.",
+          arabic: "الْحَمْدُ لِلَّهِ الَّذِي هَدَانَا لِهَٰذَا — Alhamdulillah alladhi hadana li-hadha",
+          points: 150
+        }
+      ];
+
+      const canvas = document.getElementById("game-stage");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+
+      const startOverlay = document.getElementById("start-overlay");
+      const infoOverlay = document.getElementById("info-overlay");
+      const infoEyebrow = document.getElementById("info-eyebrow");
+      const infoTitle = document.getElementById("info-title");
+      const infoDesc = document.getElementById("info-desc");
+      const infoList = document.getElementById("info-list");
+
+      const hudReps = document.getElementById("hud-reps");
+      const hudScore = document.getElementById("hud-score");
+      const hudTime = document.getElementById("hud-time");
+      const stageMeta = document.getElementById("stage-meta");
+      const stageTitle = document.getElementById("stage-title");
+      const stageSub = document.getElementById("stage-sub");
+      const soundBtn = document.getElementById("btn-sound");
+
+      const state = {
+        started: false,
+        stageIndex: 0,
+        completedCount: 0,
+        score: 0,
+        elapsedSeconds: 0,
+        soundOn: true,
+        playerX: 0,
+        playerY: 0,
+        keys: { up: false, down: false, left: false, right: false },
+        memoryLog: ["Journey initialized: DAC -> MED -> Makkah (HSR & Kaaba) -> KAIA -> DAC"]
+      };
+
+      function resizeCanvas() {
+        if (!canvas) {
+          return;
+        }
+        const dpr = window.devicePixelRatio || 1;
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        if (ctx) {
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        if (state.playerX === 0 && state.playerY === 0) {
+          state.playerX = width * 0.5;
+          state.playerY = height * 0.62;
+        }
+      }
+
+      function formatTime(totalSec) {
+        const mins = Math.floor(totalSec / 60);
+        const secs = totalSec % 60;
+        return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+      }
+
+      function updateHud() {
+        const current = STAGES[state.stageIndex] || STAGES[0];
+        if (hudReps) {
+          hudReps.textContent = state.completedCount + " / " + STAGES.length;
+        }
+        if (hudScore) {
+          hudScore.textContent = String(state.score);
+        }
+        if (hudTime) {
+          hudTime.textContent = formatTime(state.elapsedSeconds);
+        }
+        if (stageMeta) {
+          stageMeta.textContent =
+            "STAGE " + (state.stageIndex + 1) + " OF " + STAGES.length + " • " + current.code;
+        }
+        if (stageTitle) {
+          stageTitle.textContent = current.title;
+        }
+        if (stageSub) {
+          stageSub.textContent = current.tip;
+        }
+      }
+
+      function openModal(eyebrow, title, desc, items) {
+        if (!infoOverlay) {
+          return;
+        }
+        if (infoEyebrow) {
+          infoEyebrow.textContent = eyebrow;
+        }
+        if (infoTitle) {
+          infoTitle.textContent = title;
+        }
+        if (infoDesc) {
+          infoDesc.textContent = desc;
+        }
+        if (infoList) {
+          infoList.innerHTML = "";
+          items.forEach(function (entry) {
+            const div = document.createElement("div");
+            div.className = "log-item";
+            div.textContent = entry;
+            infoList.appendChild(div);
+          });
+        }
+        infoOverlay.classList.remove("hidden");
+      }
+
+      function closeModal() {
+        if (infoOverlay) {
+          infoOverlay.classList.add("hidden");
+        }
+      }
+
+      function startJourney() {
+        state.started = true;
+        if (startOverlay) {
+          startOverlay.classList.add("hidden");
+        }
+        state.memoryLog.push("Started journey at " + STAGES[state.stageIndex].code);
+        updateHud();
+      }
+
+      function completeCheckpoint() {
+        if (!state.started) {
+          startJourney();
+        }
+        const current = STAGES[state.stageIndex] || STAGES[0];
+        state.score += current.points;
+        if (state.completedCount < STAGES.length) {
+          state.completedCount += 1;
+        }
+        state.memoryLog.push("Completed: " + current.title + " (+" + current.points + " pts)");
+
+        if (state.stageIndex < STAGES.length - 1) {
+          state.stageIndex += 1;
+        } else {
+          openModal(
+            "JOURNEY COMPLETE",
+            "Haramain Route Completed",
+            "You completed all 5 route stages with a score of " + state.score + " points.",
+            state.memoryLog.slice().reverse()
+          );
+        }
+        updateHud();
+      }
+
+      function showGuide() {
+        const current = STAGES[state.stageIndex] || STAGES[0];
+        openModal(
+          "FRIENDLY GUIDE • " + current.code,
+          current.title,
+          current.tip,
+          [
+            "Arabic Phrase: " + current.arabic,
+            "Checkpoint Reward: +" + current.points + " points",
+            "Controls: Arrow keys / WASD or bottom-left pad to move; Complete Checkpoint to advance."
+          ]
+        );
+      }
+
+      function showMemoryLog() {
+        openModal(
+          "MEMORY LOG",
+          "Recorded Journey Milestones",
+          "Your checkpoints, route notes, and progress summary.",
+          state.memoryLog.slice().reverse()
+        );
+      }
+
+      function toggleSound() {
+        state.soundOn = !state.soundOn;
+        if (soundBtn) {
+          soundBtn.textContent = state.soundOn ? "Sound: ON" : "Sound: OFF";
+        }
+      }
+
+      function stepSimulation() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const speed = 4.2;
+
+        if (state.keys.up) {
+          state.playerY -= speed;
+        }
+        if (state.keys.down) {
+          state.playerY += speed;
+        }
+        if (state.keys.left) {
+          state.playerX -= speed;
+        }
+        if (state.keys.right) {
+          state.playerX += speed;
+        }
+
+        state.playerX = Math.max(40, Math.min(width - 40, state.playerX));
+        state.playerY = Math.max(130, Math.min(height - 90, state.playerY));
+      }
+
+      function renderScene() {
+        if (!ctx) {
+          return;
+        }
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const current = STAGES[state.stageIndex] || STAGES[0];
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Ground perspective grid
+        ctx.strokeStyle = "rgba(120, 165, 220, 0.14)";
+        ctx.lineWidth = 1;
+        const horizonY = height * 0.34;
+        const centerX = width * 0.5;
+
+        for (let i = -8; i <= 8; i++) {
+          ctx.beginPath();
+          ctx.moveTo(centerX + i * 26, horizonY);
+          ctx.lineTo(centerX + i * 110, height);
+          ctx.stroke();
+        }
+
+        for (let r = 1; r <= 7; r++) {
+          const t = r / 7;
+          const y = horizonY + (height - horizonY) * Math.pow(t, 1.45);
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        // Checkpoint beacon
+        const targetX = width * 0.5;
+        const targetY = height * 0.38;
+        ctx.fillStyle = "rgba(226, 180, 59, 0.18)";
+        ctx.beginPath();
+        ctx.arc(targetX, targetY, 26, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#e2b43b";
+        ctx.font = "700 12px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("CHECKPOINT: " + current.code, targetX, targetY - 34);
+
+        // Traveler marker
+        ctx.fillStyle = "#1fa396";
+        ctx.beginPath();
+        ctx.arc(state.playerX, state.playerY, 14, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#f3f7fc";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      function loop() {
+        stepSimulation();
+        renderScene();
+        window.requestAnimationFrame(loop);
+      }
+
+      // Event listeners
+      window.addEventListener("resize", resizeCanvas);
+
+      window.addEventListener("keydown", function (event) {
+        if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") {
+          state.keys.up = true;
+        } else if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
+          state.keys.down = true;
+        } else if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+          state.keys.left = true;
+        } else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+          state.keys.right = true;
+        }
+      });
+
+      window.addEventListener("keyup", function (event) {
+        if (event.key === "ArrowUp" || event.key === "w" || event.key === "W") {
+          state.keys.up = false;
+        } else if (event.key === "ArrowDown" || event.key === "s" || event.key === "S") {
+          state.keys.down = false;
+        } else if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+          state.keys.left = false;
+        } else if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+          state.keys.right = false;
+        }
+      });
+
+      document.querySelectorAll(".dpad-btn").forEach(function (btn) {
+        const dir = btn.getAttribute("data-dir");
+        if (!dir || !Object.prototype.hasOwnProperty.call(state.keys, dir)) {
+          return;
+        }
+        btn.addEventListener("pointerdown", function () {
+          state.keys[dir] = true;
+        });
+        btn.addEventListener("pointerup", function () {
+          state.keys[dir] = false;
+        });
+        btn.addEventListener("pointerleave", function () {
+          state.keys[dir] = false;
+        });
+      });
+
+      const startBtn = document.getElementById("btn-start-journey");
+      const quickPlayBtn = document.getElementById("btn-quick-play");
+      const guideBtn = document.getElementById("btn-guide-me");
+      const nextBtn = document.getElementById("btn-next-step");
+      const logBtn = document.getElementById("btn-memory-log");
+      const closeInfoBtn = document.getElementById("btn-close-info");
+
+      if (startBtn) {
+        startBtn.addEventListener("click", startJourney);
+      }
+      if (quickPlayBtn) {
+        quickPlayBtn.addEventListener("click", startJourney);
+      }
+      if (guideBtn) {
+        guideBtn.addEventListener("click", showGuide);
+      }
+      if (nextBtn) {
+        nextBtn.addEventListener("click", completeCheckpoint);
+      }
+      if (logBtn) {
+        logBtn.addEventListener("click", showMemoryLog);
+      }
+      if (soundBtn) {
+        soundBtn.addEventListener("click", toggleSound);
+      }
+      if (closeInfoBtn) {
+        closeInfoBtn.addEventListener("click", closeModal);
+      }
+
+      window.setInterval(function () {
+        if (state.started && infoOverlay && infoOverlay.classList.contains("hidden")) {
+          state.elapsedSeconds += 1;
+          updateHud();
+        }
+      }, 1000);
+
+      resizeCanvas();
+      updateHud();
+      window.requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
